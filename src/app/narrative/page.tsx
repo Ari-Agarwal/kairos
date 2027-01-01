@@ -42,8 +42,8 @@ export default async function NarrativePage({
       <div className="px-5 md:px-8 py-8 max-w-2xl mx-auto w-full">
         <h1 className="font-serif text-2xl text-text mb-2">Narrative Builder</h1>
         <p className="text-text-gray text-sm mb-6">
-          Answer a few guided questions and get a clear, specific throughline you can use to anchor your essays and
-          activities descriptions, not a generic summary, something grounded in what's actually true about you.
+          Six quick questions. Tap a starter, finish the sentence, and get one clear line about who you are to
+          build your essays and activities around.
         </p>
         <p className="text-text-gray text-xs mb-6">
           Your answers are sent to our AI provider (Anthropic) to generate this synthesis.

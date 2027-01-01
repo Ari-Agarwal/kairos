@@ -204,7 +204,7 @@ export default async function SharedView({
         </section>
 
         <p className="text-text-gray text-xs text-center border-t border-border pt-6">
-          Match percentages are AI-generated estimates based on {firstName}&apos;s profile and general acceptance data — not a guarantee of any outcome.
+          Match percentages are estimates based on {firstName}&apos;s profile and federal admissions data, not a guarantee of any outcome.
           Grades, scores, financial details, and essays are never included in this view.{" "}
           <a href="https://kairosadmissions.com" className="underline underline-offset-2 hover:text-text transition-colors">Kairos</a>
           {" "}is a college planning tool for high school students.

@@ -287,7 +287,7 @@ export default function ShareChancesCard({ data, onClose }: ShareChancesCardProp
         </div>
 
         <p className="text-text-gray text-xs leading-relaxed">
-          AI-generated estimates based on your profile and general acceptance data, not a
+          Estimates based on your profile and federal admissions data, not a
           guarantee of admission. All numbers shown are estimates only.
         </p>
 

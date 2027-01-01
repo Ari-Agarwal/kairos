@@ -9,107 +9,62 @@ export default function MethodologyPage() {
       <div className="space-y-8 text-text-gray text-sm leading-relaxed">
 
         <section>
-          <h2 className="text-text font-medium mb-2">The honest summary</h2>
+          <h2 className="text-text font-medium mb-2">The short version</h2>
           <p>
-            Your odds number is an <span className="text-text">AI judgment call</span>, not a formula,
-            not a statistical model trained on admissions outcomes, and not a score produced by a proprietary
-            algorithm. We use Claude (Anthropic&apos;s AI) with a detailed prompt that instructs it to
-            reason through your profile the way an experienced college counselor would, step by step, using
-            the same inputs a human counselor would rely on. The result is a best-estimate probability, not
-            a guarantee and not a black-box output, the reasoning behind each school is visible in the
-            factors panel when you tap a card.
+            Your odds come from a <span className="text-text">fixed formula and published admissions data</span>,
+            not from AI. The same answers always give the same list. The numbers are estimates: we haven&apos;t
+            checked them against real admissions decisions, so use them to balance your list, not to predict a result.
           </p>
         </section>
 
         <section>
-          <h2 className="text-text font-medium mb-2">What data goes in</h2>
-          <p className="mb-3">Every field you filled in during onboarding is passed to the model when it evaluates a school. Specifically:</p>
-          <ul className="space-y-2">
-            <li>
-              <span className="text-text">Unweighted GPA</span>, weighted most heavily as the standardized
-              comparison point across schools. Weighted GPA is used only as a secondary signal of course rigor,
-              not as the primary number.
-            </li>
-            <li>
-              <span className="text-text">Standardized test scores</span>, SAT or ACT if you provided them.
-              If you haven&apos;t tested yet, the model notes that and does not fabricate a score.
-            </li>
-            <li>
-              <span className="text-text">Grade level</span>, affects how the timeline is generated and
-              what milestones are surfaced; it also informs how much testing history to expect.
-            </li>
-            <li>
-              <span className="text-text">Intended major</span>, used to adjust the baseline acceptance rate
-              for programs that are separately competitive within a school (CS, nursing, business, engineering).
-              A school that is a &ldquo;target&rdquo; overall can be a &ldquo;reach&rdquo; for a competitive
-              major inside it.
-            </li>
-            <li>
-              <span className="text-text">Extracurricular activities</span>, assessed for depth and duration,
-              not raw count. A multi-year, escalating commitment reads as a stronger signal than a long list of
-              one-time activities. Extracurriculars are treated as a tiebreaker among academically similar
-              applicants, not a primary driver.
-            </li>
-            <li>
-              <span className="text-text">Current school</span>, used to contextualize course rigor. Ten AP
-              courses at a school that offers twelve reads differently from ten at a school that offers thirty.
-            </li>
-            <li>
-              <span className="text-text">Schools you&apos;re already considering</span>, every named school
-              is evaluated and, if it fits the right tier, guaranteed to appear in your list.
-            </li>
-            <li>
-              <span className="text-text">Financial aid need and budget ceiling</span>, flagged in the
-              why-text for schools worth checking early; never used to alter the percentage itself since
-              Kairos holds no real per-school cost data.
-            </li>
-            <li>
-              <span className="text-text">First-generation and legacy status</span>, noted in context where
-              documented admissions practice supports it, but never fabricated as a guaranteed effect for any
-              specific school.
-            </li>
-            <li>
-              <span className="text-text">Campus size and setting preferences</span>, used to match schools
-              to what you said you want, using each school&apos;s real campus profile.
-            </li>
-          </ul>
-          <p className="mt-3">
-            If a field is missing, the model is explicitly told which ones are absent and does not invent a value.
+          <h2 className="text-text font-medium mb-2">Where the data comes from</h2>
+          <p>
+            The U.S. Department of Education&apos;s College Scorecard. We use about 1,400 public and nonprofit
+            four-year colleges that report how many applicants they admit, with their test score ranges, size,
+            location, cost after aid, graduation rate and the subjects their graduates studied.
           </p>
         </section>
 
         <section>
-          <h2 className="text-text font-medium mb-2">How the percentage is derived</h2>
-          <p className="mb-3">The model follows a four-step procedure for every school, in order:</p>
+          <h2 className="text-text font-medium mb-2">How the percentage is worked out</h2>
           <ol className="space-y-3 list-none">
             <li>
-              <span className="text-text">1. Establish the real baseline.</span> Start from the school&apos;s
-              actual overall acceptance rate, then adjust for your intended major if that program is separately
-              competitive. This major-adjusted rate is the true baseline, not the headline number.
+              <span className="text-text">1. Start with the admission rate.</span> We look at every year since 2018,
+              count recent years more, and carry part of the trend forward. A college that gets harder each year
+              starts lower than its last published number.
             </li>
             <li>
-              <span className="text-text">2. Compare your stats to the admitted range.</span> Your GPA and
-              test scores are placed relative to the school&apos;s real middle-50% range. Being above the 75th
-              percentile at a school admitting under ~20% overall is still &ldquo;competitive,&rdquo; not a
-              guarantee, holistic factors decide most of those spots.
+              <span className="text-text">2. Compare your numbers.</span>{" "}
+              Your SAT or ACT is compared with the
+              college&apos;s middle range. Your unweighted GPA is compared with our estimate of a typical admitted
+              GPA, because colleges don&apos;t report theirs here. AP and IB classes count a little.
             </li>
             <li>
-              <span className="text-text">3. Set a base probability from step 1 × step 2,</span> compressed
-              at highly selective schools where even strong stats leave significant uncertainty.
+              <span className="text-text">3. Make small adjustments.</span> Computer science, engineering and nursing
+              lower the odds at selective colleges, where those programs are often harder to enter. A family
+              connection adds a little at private colleges.
             </li>
             <li>
-              <span className="text-text">4. Apply small, bounded adjustments</span> for course rigor,
-              extracurricular depth, and major fit, measured in a few percentage points, never a multiplier.
-              These are explicitly bounded so that a strong EC profile can&apos;t turn a near-impossible admit
-              into a likely one.
+              <span className="text-text">4. Cap the result.</span> At colleges that admit under 20% of applicants, no
+              one gets odds above 34%, however strong their numbers. At colleges that admit under 40%, the most is 70%. Nobody gets more than 95% anywhere.
             </li>
           </ol>
           <p className="mt-3">
-            The model is instructed not to default to conservative or rounded-looking numbers, because an
-            overly cautious estimate discourages students from realistic reaches. It is also instructed to
-            treat any school widely regarded as prestigious or highly-desired as significantly more selective
-            than gut instinct might suggest, application volume has risen dramatically over the past decade
-            and many familiar names have become far harder to get into than their reputations imply.
+            With no GPA or test score, the odds describe an average applicant, and we mark them low confidence.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-text font-medium mb-2">How colleges are chosen</h2>
+          <p>
+            Within each tier, we rank colleges by how well they fit your major, region, weather, size and setting,
+            along with graduation rate, and cost if you said it matters. Colleges you name are always included.
+            Activities, essays and recommendations aren&apos;t in the odds, because colleges judge those by reading them.
+          </p>
+          <p className="mt-3">
+            If you type a request when you regenerate, AI reads it and turns it into settings, such as
+            &ldquo;only in the Midwest&rdquo;. It never sets the odds.
           </p>
         </section>
 
@@ -118,20 +73,15 @@ export default function MethodologyPage() {
           <ul className="space-y-2">
             <li>
               <span className="text-text bg-red-tint px-2 py-0.5 rounded-full text-xs mr-2">Reach</span>
-              Your profile sits at or below this school&apos;s typical admitted range for your likely program,
-              or the school is highly selective overall (roughly under 20% baseline) where even strong stats
-              are not a guarantee, so much of the class is decided on holistic grounds.
+              Under 35%. Every college that admits fewer than 20% of applicants is here, whoever you are.
             </li>
             <li>
               <span className="text-text bg-amber-tint px-2 py-0.5 rounded-full text-xs mr-2">Target</span>
-              Your profile falls within this school&apos;s typical admitted range for your likely program, a
-              realistic admit that is likely but not guaranteed.
+              From 35% to 70%. A realistic chance, not a promise.
             </li>
             <li>
               <span className="text-text bg-green-tint px-2 py-0.5 rounded-full text-xs mr-2">Safety</span>
-              Your profile is comfortably above this school&apos;s typical admitted range, admission is very
-              likely, and this is a school you would genuinely be glad to attend, not just one that is
-              numerically easy to get into.
+              Over 70%. Colleges that admit under 40% of applicants are never here.
             </li>
           </ul>
         </section>
@@ -149,11 +99,11 @@ export default function MethodologyPage() {
               It does not have access to your essays, recommendations, or application materials.
             </li>
             <li>
-              It cannot account for year-to-year shifts in a school&apos;s priorities or class-composition goals.
+              It can&apos;t see what a college is looking for in a particular year, or in-state and out-of-state differences.
             </li>
           </ul>
           <p className="mt-3">
-            The percentage on each card is a calibrated estimate, not a prediction with known accuracy.
+            The percentage on each card is an estimate, not a prediction with known accuracy.
             Use it to build a strategically balanced list and to prioritize where to invest time, not as
             a guarantee of any outcome.
           </p>
@@ -163,8 +113,7 @@ export default function MethodologyPage() {
           <h2 className="text-text font-medium mb-2">Seeing the reasoning</h2>
           <p>
             Tap any school card to open the detail view. The five factor panels, GPA comparison, course
-            rigor, extracurricular strength, major fit, and social fit, show the actual reasoning the model
-            used for that school against your profile. If a field was missing from your profile, the relevant
+            rigor, extracurricular strength, major fit, and social fit, show what we compared for that school. If a field was missing from your profile, the relevant
             factor will say so explicitly rather than filling in a guess.
           </p>
         </section>

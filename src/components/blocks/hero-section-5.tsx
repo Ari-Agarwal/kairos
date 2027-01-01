@@ -1,14 +1,13 @@
 "use client";
 import * as React from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Menu, X, ChevronRight } from "lucide-react";
 import { useScroll, motion } from "framer-motion";
 import { AboutContent } from "@/components/AboutContent";
-
-const HeroPath = dynamic(() => import("./hero-path").then((m) => m.HeroPath), { ssr: false });
+import KaiScene from "@/components/onboarding/KaiScene";
+import { GRADES } from "@/lib/onboarding/draft";
 
 export function HeroSection({ studentCount }: { studentCount: number }) {
   const [view, setView] = React.useState<"home" | "about">("home");
@@ -23,39 +22,38 @@ export function HeroSection({ studentCount }: { studentCount: number }) {
           </section>
         ) : (
           <section className="relative min-h-screen overflow-hidden bg-bg">
-            <div className="absolute inset-0 z-0">
-              <HeroPath />
-            </div>
-            <div className="absolute inset-0 z-[1] bg-gradient-to-b from-bg/10 via-bg/30 to-bg pointer-events-none" />
-            <div className="absolute inset-0 z-[1] bg-gradient-to-r from-bg via-bg/25 to-transparent pointer-events-none" />
-
-            <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col justify-center px-6 lg:px-12" style={{ transform: "translateZ(0)" }}>
-              <div className="mx-auto max-w-lg text-center lg:mx-0 lg:max-w-xl lg:text-left">
-                <h1 className="font-serif text-balance text-5xl text-text md:text-6xl xl:text-7xl">
-                  Your AI college counselor.
+            <div className="mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-6 pb-12 pt-28 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-12">
+              <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-left">
+                <h1 className="text-balance font-serif text-5xl text-text md:text-6xl xl:text-7xl">
+                  The perfect tool to help you get into college.
                 </h1>
-                <p className="mt-8 max-w-xl text-balance text-lg text-text-gray">
-                  The one-stop counselor for real school matches, a personalized timeline, and
-                  honest essay feedback, the kind of guidance that used to cost thousands.
-                  Use Kairos, free to start.
+                <p className="mt-6 text-balance text-lg leading-relaxed text-text-gray">
+                  See which colleges fit you, what to do next and when. Free to start, and you don&apos;t
+                  need an account to get your results.
                 </p>
-
-                <div className="mt-12 flex flex-col items-center justify-center gap-2 sm:flex-row lg:justify-start">
-                  <Button asChild size="lg" className="h-12 rounded-full pl-5 pr-3 text-base">
-                    <Link href="/signup">
-                      <span className="text-nowrap">Get Started</span>
-                      <ChevronRight className="ml-1" />
-                    </Link>
-                  </Button>
+                <Button asChild size="lg" className="mt-10 h-14 rounded-full pl-7 pr-5 text-base">
+                  <Link href="/onboarding">
+                    Get Started
+                    <ChevronRight className="ml-1" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                  <span className="mr-1 text-sm text-text-gray">Or start with your grade:</span>
+                  {GRADES.map((grade) => (
+                    <Button key={grade} asChild variant="outline" className="h-11 rounded-full bg-card">
+                      <Link href={`/onboarding?grade=${grade}`}>{grade}</Link>
+                    </Button>
+                  ))}
                 </div>
-
                 {studentCount > 10 && (
-                  <div className="mt-10 inline-block rounded-2xl bg-card/80 backdrop-blur-sm border border-border px-6 py-4">
-                    <p className="font-serif text-xl text-primary mb-0.5">
-                      {studentCount.toLocaleString()} students matched so far
-                    </p>
-                  </div>
+                  <p className="mt-8 text-text-gray">{studentCount.toLocaleString()} students matched so far</p>
                 )}
+              </div>
+              <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+                <KaiScene scene="hello" className="aspect-[320/300] w-full rounded-2xl" />
+                <p className="absolute left-[56%] top-[8%] whitespace-nowrap rounded-2xl rounded-bl-md bg-card px-3.5 py-2 font-serif text-base text-text shadow-sm sm:px-5 sm:py-3 sm:text-2xl">
+                  Hello, I&apos;m Kai
+                </p>
               </div>
             </div>
           </section>
@@ -164,12 +162,12 @@ const HeroHeader = ({
               <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
                 <Button asChild variant="outline" size="sm">
                   <Link href="/login">
-                    <span>Log in</span>
+                    <span>Log In</span>
                   </Link>
                 </Button>
                 <Button asChild size="sm">
-                  <Link href="/signup">
-                    <span>Sign Up</span>
+                  <Link href="/onboarding">
+                    <span>Get Started</span>
                   </Link>
                 </Button>
               </div>

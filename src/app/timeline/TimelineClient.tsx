@@ -264,13 +264,8 @@ export default function TimelineClient({
   const todayMs = useMemo(() => new Date().setHours(0, 0, 0, 0), []);
   const deadlineWindow = useMemo(() => getDeadlineWindow(items), [items]);
   const phasedItems = useMemo(() => {
-    let lastPhase = "" as string;
-    return items.map((item) => {
-      const phase = getPhase(item, todayMs, deadlineWindow);
-      const showHeader = phase !== lastPhase;
-      lastPhase = phase;
-      return { item, phase, showHeader };
-    });
+    const phases = items.map((item) => getPhase(item, todayMs, deadlineWindow));
+    return items.map((item, i) => ({ item, phase: phases[i], showHeader: i === 0 || phases[i] !== phases[i - 1] }));
   }, [items, todayMs, deadlineWindow]);
 
   if (items.length === 0) {
@@ -338,7 +333,7 @@ export default function TimelineClient({
       <div className="flex items-start justify-between mb-1 gap-3">
         <div className="min-w-0">
           <h1 className="font-serif text-2xl text-text">Your Application Journey</h1>
-          <p className="text-text-gray text-sm mt-0.5">Every step from where you are now to decision day, built around your matched schools.</p>
+          <p className="text-text-gray text-sm mt-0.5">Every step from where you are now to decision day.</p>
         </div>
         <div className="flex items-center gap-2 shrink-0 mt-0.5">
           <button

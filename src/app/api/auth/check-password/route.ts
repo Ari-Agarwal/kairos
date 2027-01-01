@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimitMemory } from "@/lib/rate-limit";
 import { isTrustedOrigin } from "@/lib/origin-check";
 import { isPasswordPwned } from "@/lib/pwned-password-check";
 
@@ -8,6 +9,12 @@ import { isPasswordPwned } from "@/lib/pwned-password-check";
 // dashboard toggle that requires the Pro plan.
 export async function POST(req: Request) {
   if (!isTrustedOrigin(req)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Runs before sign-up, so anyone can reach it. The form carries on without
+  // the check when it's refused.
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  if (!checkRateLimitMemory(`check-password:${ip}`, 60, 60_000).ok) {
+    return NextResponse.json({ error: "Too many attempts. Wait a minute, then try again." }, { status: 429 });
+  }
 
   let password: unknown;
   try {

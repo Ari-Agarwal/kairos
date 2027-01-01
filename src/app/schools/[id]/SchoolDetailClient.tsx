@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { CohortStats } from "@/lib/cohort-types";
-import { MIN_COHORT_SIZE } from "@/lib/cohort-types";
 import { AnimatePresence, motion } from "framer-motion";
 import FactorCard from "./FactorCard";
 import { createClient } from "@/lib/supabase/client";

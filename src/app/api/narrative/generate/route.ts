@@ -7,6 +7,8 @@ import { isTrustedOrigin } from "@/lib/origin-check";
 import { rejectScriptTags, ValidationError } from "@/lib/validate";
 import { containsCrisisLanguage, getCrisisResource } from "@/lib/crisis-check";
 
+export const maxDuration = 60;
+
 // Unlike requireString, an empty answer is allowed here -- questions in this
 // flow are optional (a student can skip one they don't have an answer for),
 // so only type/length are validated, not presence.
@@ -107,10 +109,10 @@ export async function POST(req: Request) {
       model: MODEL,
       max_tokens: 2048,
       thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
+      output_config: { effort: "low" },
       system: NARRATIVE_SYNTHESIS_PROMPT,
       messages: [{ role: "user", content: userMessage }],
-    });
+    }, { timeout: 40_000, maxRetries: 0 });
     if (response.stop_reason === "max_tokens") {
       throw new Error("Response truncated at max_tokens for narrative synthesis");
     }

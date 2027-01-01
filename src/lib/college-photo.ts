@@ -85,6 +85,16 @@ interface WikiMediaItem {
 // slot. Pulled from the page's media list (all images on the page, not just
 // the infobox one) and filtered down to real photos: skip icons/logos/maps/
 // seals and skip whichever file is already used as the primary photo.
+// Seals, logos and maps are not photos, however the page uses them.
+const SKIP_PATTERN = /(logo|icon|seal|crest|coat.?of.?arms|\.svg|locator|map)/i;
+const isPhoto = (url: string) => !SKIP_PATTERN.test(decodeURIComponent(url.split("/").slice(-2).join("/")));
+
+// Applied on the way out, so entries cached before this check are fixed too.
+function photosOnly({ primary, secondary }: CollegePhotoResult): CollegePhotoResult {
+  if (primary && isPhoto(primary.imageUrl)) return { primary, secondary };
+  return { primary: secondary, secondary: null };
+}
+
 async function fetchSecondaryFromWikipedia(title: string, primaryImageUrl: string): Promise<WikiMediaItem | null> {
   const res = await fetch(`${WIKI_MEDIA_BASE}/${encodeURIComponent(title)}`, {
     headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
@@ -94,8 +104,6 @@ async function fetchSecondaryFromWikipedia(title: string, primaryImageUrl: strin
   const items: WikiMediaItem[] = Array.isArray(data?.items) ? data.items : [];
 
   const primaryFile = decodeURIComponent(primaryImageUrl.split("/").pop() ?? "");
-  const SKIP_PATTERN = /(logo|icon|seal|crest|coat.?of.?arms|\.svg$|locator|map)/i;
-
   for (const item of items) {
     if (item.type !== "image") continue;
     const fileName = item.title?.replace(/^File:/, "") ?? "";
@@ -190,6 +198,10 @@ export async function getCollegePhoto(schoolName: string): Promise<CollegePhoto 
 
 // Full result including the secondary "campus vibe" slot (Section 1 backlog).
 export async function getCollegePhotos(schoolName: string): Promise<CollegePhotoResult> {
+  return photosOnly(await findCollegePhotos(schoolName));
+}
+
+async function findCollegePhotos(schoolName: string): Promise<CollegePhotoResult> {
   const key = normalizeName(schoolName);
   const supabase = createServiceClient();
 

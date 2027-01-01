@@ -55,24 +55,17 @@ const CATEGORY_STYLES: Record<string, string> = {
 const CATEGORY_ORDER: Record<Category, number> = { reach: 0, target: 1, safety: 2 };
 const CATEGORIES: Category[] = ["reach", "target", "safety"];
 
-const MANUAL_NOTE = "This school was added manually, so an AI assessment isn't available.";
+const MANUAL_NOTE = "This school was added manually, so it has no odds from us.";
 const REGENERATE_SNAPSHOT_KEY = "kairos_matches_regenerate_snapshot";
 const VIEWED_MATCHES_KEY = "kairos_viewed_matches_v1";
-
-interface Logo {
-  logoUrl: string;
-  domain: string;
-}
 
 export default function MatchListClient({
   initialMatches,
   remaining,
-  logos = {},
   studentName = null,
 }: {
   initialMatches: Match[];
   remaining: number;
-  logos?: Record<string, Logo | null>;
   studentName?: string | null;
 }) {
   const router = useRouter();
@@ -377,34 +370,17 @@ export default function MatchListClient({
     setTimelineSynced(true);
   }
 
-  // Set by MatchesPrepClient when the generate API reports a category that
-  // never produced a usable list after retries -- distinct from the
-  // heuristic "no safety schools" banner below, which can't tell "the model
-  // judged you don't need one" apart from "generation actually failed." Same
-  // read-only-lazy-initializer / cleanup-in-effect split as regenerateDiff
-  // above, for the same reason.
-  const [failedCategories] = useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    const raw = sessionStorage.getItem("kairos_matches_failed_categories");
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  // Set by MatchesPrepClient when the student's typed request couldn't be
+  // read, so the list below was built without it. Same read-only initializer
+  // and cleanup-in-effect split as regenerateDiff above.
+  const [feedbackMissed] = useState(() => typeof window !== "undefined" && sessionStorage.getItem("kairos_matches_feedback_missed") === "1");
   useEffect(() => {
-    sessionStorage.removeItem("kairos_matches_failed_categories");
+    sessionStorage.removeItem("kairos_matches_feedback_missed");
   }, []);
-  const [dismissedFailedCategories, setDismissedFailedCategories] = useState(false);
+  const [dismissedFeedbackMissed, setDismissedFeedbackMissed] = useState(false);
 
-  // Onboarding kicks off generation itself, but that call can take up to ~50s
-  // and is abandoned if the user closes the tab before it finishes, leaving
-  // a saved profile with zero matches. Rather than making the user notice
-  // that and hunt for "Generate List", auto-open the confirm step the moment
-  // they land here with an empty list (rather than silently auto-firing
-  // generation, which skipped the mini-onboarding step entirely).
+  // Onboarding saves a list with the profile. If that save failed, open the
+  // confirm step here so an empty list is one tap from being filled.
   const autoTriggered = useRef(false);
   const wasEmptyOnFirstLoad = useRef(matches.length === 0);
   useEffect(() => {
@@ -588,18 +564,9 @@ export default function MatchListClient({
                         return (
                           <th key={id} className="text-left px-4 py-3 border-b border-border border-l">
                             <div className="flex items-center gap-2">
-                              {logos[m.id] ? (
-                                <img
-                                  src={logos[m.id]!.logoUrl}
-                                  alt=""
-                                  className="size-7 rounded-lg object-contain bg-bg border border-border shrink-0 p-1"
-                                  loading="lazy"
-                                />
-                              ) : (
-                                <div className="size-7 rounded-lg bg-secondary-tint border border-dashed border-border flex items-center justify-center shrink-0">
+                              <div className="size-7 rounded-lg bg-secondary-tint border border-dashed border-border flex items-center justify-center shrink-0">
                                   <span className="font-serif text-xs text-secondary">{m.school_name.charAt(0)}</span>
                                 </div>
-                              )}
                               <span className="font-serif text-text">{m.school_name}</span>
                             </div>
                           </th>
@@ -653,7 +620,7 @@ export default function MatchListClient({
                         if (!m) return null;
                         return (
                           <td key={id} className="px-4 py-3 border-l align-top text-text-gray text-xs leading-relaxed">
-                            {m.is_manual ? "Added manually, no AI assessment available." : m.why_text}
+                            {m.is_manual ? "Added manually, so it has no odds from us." : m.why_text}
                           </td>
                         );
                       })}
@@ -733,17 +700,15 @@ export default function MatchListClient({
         </div>
       )}
 
-      {failedCategories.length > 0 && !dismissedFailedCategories && (
-        <div className="mb-6 rounded-xl border border-red/30 bg-red-tint px-4 py-3">
+      {feedbackMissed && !dismissedFeedbackMissed && (
+        <div className="mb-6 rounded-xl border border-border bg-card px-4 py-3">
           <div className="flex items-start justify-between gap-3">
             <p className="text-sm text-text">
-              <span className="font-medium">
-                We couldn&apos;t generate {failedCategories.join(" or ")}-tier matches this time.
-              </span>{" "}
-              This isn&apos;t the same as not needing one, tap Regenerate to try again.
+              <span className="font-medium">We couldn&apos;t use your note this time.</span>{" "}
+              This list comes from your profile alone. Naming a place, a size or a college works best.
             </p>
             <button
-              onClick={() => setDismissedFailedCategories(true)}
+              onClick={() => setDismissedFeedbackMissed(true)}
               className="text-text-gray hover:text-text text-xs px-2 shrink-0"
             >
               Dismiss
@@ -840,11 +805,7 @@ export default function MatchListClient({
       {matches.length > 0 && (() => {
         const counts = { reach: 0, target: 0, safety: 0 };
         for (const m of matches) counts[m.category] = (counts[m.category] ?? 0) + 1;
-        // A category already flagged above as a known generation failure gets
-        // its own more accurate banner -- don't also show the heuristic
-        // "no schools in this tier" advisory, which reads as if nothing was
-        // wrong with generation.
-        if (counts.safety === 0 && !failedCategories.includes("safety")) {
+        if (counts.safety === 0) {
           return (
             <div className="bg-amber-tint border border-amber/30 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3">
               <span className="text-amber text-lg leading-none mt-0.5">!</span>
@@ -855,7 +816,7 @@ export default function MatchListClient({
             </div>
           );
         }
-        if (counts.reach === 0 && !failedCategories.includes("reach")) {
+        if (counts.reach === 0) {
           return (
             <div className="bg-card border border-border rounded-2xl px-4 py-3 mb-4 flex items-start gap-3">
               <span className="text-text-gray text-lg leading-none mt-0.5">!</span>
@@ -867,7 +828,7 @@ export default function MatchListClient({
           );
         }
         const total = matches.length;
-        if (counts.safety / total < 0.15 && total >= 6 && !failedCategories.includes("safety")) {
+        if (counts.safety / total < 0.15 && total >= 6) {
           return (
             <div className="bg-amber-tint border border-amber/30 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3">
               <span className="text-amber text-lg leading-none mt-0.5">!</span>
@@ -924,7 +885,6 @@ export default function MatchListClient({
             // expandedMatches tracks cards the user has manually re-opened in this session.
             const isViewed = viewedMatches.has(m.id) && !m.is_manual && editingSchoolId !== m.id;
             const isCollapsed = isViewed && !expandedMatches.has(m.id);
-            const logo = logos[m.id];
 
             return (
             <motion.div
@@ -943,18 +903,9 @@ export default function MatchListClient({
                   aria-label={`Expand ${m.school_name}`}
                   aria-expanded={false}
                 >
-                  {logo ? (
-                    <img
-                      src={logo.logoUrl}
-                      alt=""
-                      className="size-8 rounded-lg object-contain bg-bg border border-border shrink-0 p-1"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="size-8 rounded-lg bg-secondary-tint border border-dashed border-border flex items-center justify-center shrink-0">
+                  <div className="size-8 rounded-lg bg-secondary-tint border border-dashed border-border flex items-center justify-center shrink-0">
                       <span className="font-serif text-xs text-secondary">{m.school_name.charAt(0)}</span>
                     </div>
-                  )}
                   <span
                     className={`inline-block text-xs font-medium px-2.5 py-0.5 rounded-full capitalize shrink-0 ${CATEGORY_STYLES[m.category]}`}
                   >
@@ -1094,22 +1045,9 @@ export default function MatchListClient({
                     <div className="pointer-events-none">
                       <div className="flex items-start justify-between mb-2 pr-24">
                         <div className="flex items-start gap-3">
-                          {logo ? (
-                            <img
-                              src={logo.logoUrl}
-                              alt=""
-                              className="size-11 rounded-xl object-contain bg-bg border border-border shrink-0 p-1.5"
-                              loading="lazy"
-                            />
-                          ) : (
-                            // Deliberately distinct from the real-logo treatment above (dashed border,
-                            // dimmer secondary-tint fill) so a school with no logo reads as "no logo
-                            // available for this school" rather than looking like a broken image load
-                            // next to schools that do have one.
-                            <div className="size-11 rounded-xl bg-secondary-tint border border-dashed border-border flex items-center justify-center shrink-0">
+                          <div className="size-11 rounded-xl bg-secondary-tint border border-dashed border-border flex items-center justify-center shrink-0">
                               <span className="font-serif text-sm text-secondary">{m.school_name.charAt(0)}</span>
                             </div>
-                          )}
                           <div>
                             <span
                               className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full mb-2 capitalize ${CATEGORY_STYLES[m.category]}`}

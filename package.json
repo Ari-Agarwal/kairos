@@ -14,6 +14,7 @@
     "eval:compare": "node scripts/eval/compare-eval.mts",
     "eval:baseline": "node scripts/eval/compare-eval.mts --promote",
     "scholarships:validate": "node scripts/scholarships/validate-candidates.mts",
+    "colleges:build": "node scripts/colleges/build-dataset.mjs",
     "scholarships:freshness": "node scripts/scholarships/check-freshness.mts"
   },
   "dependencies": {

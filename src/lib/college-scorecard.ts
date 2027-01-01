@@ -1,3 +1,4 @@
+import data from "@/data/colleges.json";
 import { createServiceClient } from "@/lib/supabase/server";
 
 const API_BASE = "https://api.data.gov/ed/collegescorecard/v1/schools";
@@ -12,38 +13,7 @@ export interface CollegeStats {
   medianDebt: number | null; // median federal debt at completion (USD)
   medianEarnings10yr: number | null; // median earnings 10 yrs after entry, school-wide (USD/yr)
   fetchedAt: string | null; // when this data was last verified against College Scorecard (6g data-freshness)
-  schoolUrl: string | null; // school.school_url from Scorecard, used to build a logo URL (see getCollegeLogo)
-}
-
-// Strips a Scorecard school_url (which may be bare "www.example.edu" or a
-// full "http://example.edu/path") down to a bare domain suitable for a
-// domain-keyed logo service.
-function domainFromSchoolUrl(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const withProtocol = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-    return new URL(withProtocol).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
-}
-
-export interface CollegeLogo {
-  logoUrl: string;
-  domain: string;
-}
-
-// Real school logo, keyed off the school's actual web domain (via College
-// Scorecard's school_url) rather than a generic stock icon. Uses Clearbit's
-// free, keyless logo endpoint (https://logo.clearbit.com/{domain}) -- this is
-// a plain image URL with no API key/billing, and Clearbit falls back to a
-// generic placeholder image itself when a domain has no logo, so this never
-// 404s outright. Returns null only when we have no real domain to key off.
-export async function getCollegeLogo(schoolName: string): Promise<CollegeLogo | null> {
-  const stats = await getCollegeStats(schoolName);
-  const domain = domainFromSchoolUrl(stats?.schoolUrl ?? null);
-  if (!domain) return null;
-  return { logoUrl: `https://logo.clearbit.com/${domain}`, domain };
+  schoolUrl: string | null; // school.school_url from Scorecard
 }
 
 const OWNERSHIP_LABELS: Record<number, string> = {
@@ -130,13 +100,36 @@ async function fetchFromScorecard(schoolName: string): Promise<CollegeStats | nu
   };
 }
 
-// Cached in Supabase (keyed by normalized school name, shared across all
+// The same Scorecard data, already downloaded for the match engine. Covers every
+// college the engine can suggest, with no network call, no rate limit and no
+// chance of the name search picking the wrong campus.
+const SAVED_STATS = new Map<string, CollegeStats>(
+  data.colleges.map((c) => [
+    normalizeName(c.name),
+    {
+      acceptanceRate: c.rate,
+      enrollment: c.size,
+      ownership: c.public ? OWNERSHIP_LABELS[1] : OWNERSHIP_LABELS[2],
+      avgNetPrice: c.netPrice,
+      costOfAttendance: c.cost,
+      medianDebt: c.debt,
+      medianEarnings10yr: c.earnings,
+      fetchedAt: data._meta.built,
+      schoolUrl: c.url,
+    },
+  ])
+);
+
+// Other colleges (added by hand, or outside the dataset) are looked up live and
+// cached in Supabase (keyed by normalized school name, shared across all
 // students) so we don't re-hit the rate-limited Scorecard API on every page
 // view. Returns null both when the school genuinely has no Scorecard match
 // and when the lookup itself fails, callers fall back to the "no verified
 // stats" message either way.
 export async function getCollegeStats(schoolName: string): Promise<CollegeStats | null> {
   const key = normalizeName(schoolName);
+  const saved = SAVED_STATS.get(key);
+  if (saved) return saved;
   const supabase = createServiceClient();
 
   const { data: cached, error: cachedError } = await supabase
