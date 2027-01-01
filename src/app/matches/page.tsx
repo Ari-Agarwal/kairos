@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import NavShell from "@/components/NavShell";
 import MatchListClient from "./MatchListClient";
-import { getCollegeLogo } from "@/lib/college-scorecard";
 
 function weekStart(): string {
   const d = new Date();
@@ -47,16 +46,6 @@ export default async function MatchesPage() {
 
   const remaining = Math.max(0, 3 - (regenRow?.count ?? 0));
 
-  // Match-list cards show the school's logo, not a photo (Software_Timeline.md
-  // QA item: the previous photo slot never loaded -- the page's CSP silently
-  // blocked the external Wikipedia image host, and a logo reads better at
-  // card size anyway). School Detail's dedicated Photos tab still uses the
-  // Wikipedia photo lookup.
-  const logoEntries = await Promise.all(
-    (matches ?? []).map(async (m) => [m.id, await getCollegeLogo(m.school_name)] as const)
-  );
-  const logos = Object.fromEntries(logoEntries);
-
   const studentName = (user.user_metadata?.full_name as string | undefined) || null;
 
   return (
@@ -64,7 +53,6 @@ export default async function MatchesPage() {
       <MatchListClient
         initialMatches={matches ?? []}
         remaining={remaining}
-        logos={logos}
         studentName={studentName}
       />
     </NavShell>

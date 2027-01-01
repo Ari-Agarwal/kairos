@@ -1,65 +1,58 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { crossFeatureWhyText } from "@/lib/cross-feature-why";
 import CrossFeatureToast from "@/components/CrossFeatureToast";
-import { CrisisResourceBanner, type CrisisResource } from "@/components/CrisisResourceBanner";
+import { CrisisResourceBanner } from "@/components/CrisisResourceBanner";
+import NarrativeResult, { type EssayAngle, type NarrativeSynthesis } from "./NarrativeResult";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
+// Starters turn a blank box into something to finish. Tapping one drops it
+// into the answer, and tapping several stacks them.
 const QUESTIONS = [
   {
     key: "moment",
-    label: "Describe one specific moment when an interest or value became real for you.",
-    placeholder: "Not \"I've always loved robotics\", a specific scene: where you were, what happened, what you noticed.",
+    label: "When did something click for you?",
+    placeholder: "One scene: where you were, what happened, what you noticed.",
+    starters: ["I lost track of time when", "I got annoyed enough to fix", "Someone asked for my help with", "The first time I tried"],
   },
   {
     key: "revealed",
-    label: "What did that moment reveal about what you actually care about?",
-    placeholder: "In your own words, not a trait like \"hardworking,\" but the reason behind what you did.",
+    label: "What did that show you care about?",
+    placeholder: "The reason behind what you did, in your own words.",
+    starters: ["I can't stand it when", "I like being the one who", "It mattered to me because", "I realized I'd rather"],
   },
   {
     key: "pattern",
-    label: "Where does that same value or way of thinking show up again, somewhere different?",
-    placeholder: "A different activity, class, or part of your life where the same pattern repeats.",
+    label: "Where else does that show up?",
+    placeholder: "A class, job, game or friendship where you do the same thing.",
+    starters: ["At home, I'm the one who", "In class, I always", "With friends, I end up", "At my job or club, I"],
   },
   {
     key: "struggle",
-    label: "Describe a real struggle or setback, and what changed afterward.",
-    placeholder: "Doesn't need to be dramatic, an intellectual or interpersonal struggle counts.",
+    label: "What went wrong once, and what changed?",
+    placeholder: "It doesn't need to be dramatic.",
+    starters: ["I was sure I'd do well, but", "I let someone down when", "I almost quit when", "Since then, I"],
   },
   {
     key: "differentiator",
-    label: "What do you do differently from others who share this interest?",
-    placeholder: "What's your specific angle on it that another applicant with the same interest wouldn't have?",
+    label: "What do you do differently from others who like the same thing?",
+    placeholder: "Your angle on it.",
+    starters: ["Most people start with ___, but I", "I care less about ___ and more about", "People come to me when", "I combine it with"],
   },
   {
     key: "direction",
-    label: "Where do you want to take this? How does it connect to your intended major or future direction?",
-    placeholder: "Tie it forward, not just backward, what you want to do with it next.",
+    label: "Where do you want to take this?",
+    placeholder: "Next month counts as much as ten years from now.",
+    starters: ["In college, I want to", "The problem I'd love to work on is", "Before I graduate, I'll", "I don't know yet, but I'm curious about"],
   },
 ] as const;
 
 type QuestionKey = (typeof QUESTIONS)[number]["key"];
 type Answers = Record<QuestionKey, string>;
-
-interface EssayAngle {
-  title: string;
-  framing: string;
-}
-
-interface NarrativeSynthesis {
-  throughline: string;
-  core_values: string[];
-  growth_arc: string;
-  differentiator: string;
-  essay_angles: EssayAngle[];
-  gaps: string[];
-  suggested_activities: string[];
-  crisis_resource?: CrisisResource | null;
-}
 
 const EMPTY_ANSWERS: Answers = {
   moment: "",
@@ -218,6 +211,19 @@ export default function NarrativeBuilderClient({
   const currentValue = answers[current.key];
   const hasAnyAnswer = Object.values(answers).some((v) => v.trim());
 
+  const answerBox = useRef<HTMLTextAreaElement>(null);
+  function addStarter(starter: string) {
+    const soFar = currentValue.trimEnd();
+    setAnswers((prev) => ({ ...prev, [current.key]: `${soFar}${soFar ? "\n" : ""}${starter} `.slice(0, 3000) }));
+    // After React has put the new text in the box, so the cursor lands at its end.
+    requestAnimationFrame(() => {
+      const box = answerBox.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    });
+  }
+
   async function handleSubmit(feedbackForRegen?: string) {
     setLoading(true);
     setError(null);
@@ -225,11 +231,11 @@ export default function NarrativeBuilderClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ answers, regenFeedback: feedbackForRegen?.trim() || undefined }),
-    });
+    }).catch(() => null);
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "We hit a snag putting your narrative together, try again in a moment.");
+    if (!res?.ok) {
+      const body = await res?.json().catch(() => ({}));
+      setError(body?.error ?? "We hit a snag putting your narrative together, try again in a moment.");
       setLoading(false);
       return;
     }
@@ -336,175 +342,30 @@ export default function NarrativeBuilderClient({
             You did it, your narrative is complete.
           </motion.div>
         )}
-        {/* Restructured into 3 clear sections (Software_Timeline.md QA item:
-            output was too dense/text-heavy): (1) what you currently show,
-            (2) how to improve + why each part matters, (3) how to actually
-            do it. Previously this was ~8 flat stacked cards with no grouping. */}
-
-        <p className="text-text-gray text-xs font-medium uppercase tracking-widest mb-3">1. What you currently show</p>
-
-        <div className="bg-card border border-border rounded-2xl p-6 mb-4">
-          <p className="text-primary text-xs font-medium uppercase tracking-wide mb-2">Your throughline</p>
-          <p className="font-serif text-xl text-text leading-snug">{result.throughline}</p>
-        </div>
-
-        {/* A single legible glance at how the pieces connect -- today throughline,
-            core values, differentiator, and essay angles only exist as separate
-            fields/cards a student has to mentally stitch together themselves. */}
-        <div className="bg-secondary-tint border border-border rounded-2xl p-5 mb-4">
-          <p className="text-text-gray text-xs font-medium uppercase tracking-wide mb-3">Your narrative map</p>
-          <div className="flex flex-col items-stretch gap-0">
-            <div className="bg-card border border-border rounded-xl px-4 py-2.5 text-center">
-              <p className="text-text-gray text-[10px] uppercase tracking-wide mb-0.5">Throughline</p>
-              <p className="text-text text-sm font-serif leading-snug">{result.throughline}</p>
-            </div>
-            <div className="w-px h-4 bg-border self-center" />
-            <div className="flex flex-wrap justify-center gap-2">
-              {result.core_values.map((v, i) => (
-                <span key={i} className="bg-card border border-border rounded-full px-3 py-1 text-text-gray text-xs">
-                  {v}
-                </span>
-              ))}
-            </div>
-            <div className="w-px h-4 bg-border self-center" />
-            <div className="bg-card border border-border rounded-xl px-4 py-2.5 text-center">
-              <p className="text-text-gray text-[10px] uppercase tracking-wide mb-0.5">Differentiator</p>
-              <p className="text-text-gray text-sm leading-snug">{result.differentiator}</p>
-            </div>
-            {result.essay_angles.length > 0 && (
-              <>
-                <div className="w-px h-4 bg-border self-center" />
-                <div className="flex flex-wrap justify-center gap-2">
-                  {result.essay_angles.map((a, i) => (
-                    <span key={i} className="bg-card border border-primary/30 rounded-full px-3 py-1 text-primary text-xs">
-                      {a.title}
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-2xl p-5 mb-4">
-          <p className="text-text font-medium mb-2">Core values</p>
-          <div className="flex flex-wrap gap-2">
-            {result.core_values.map((v, i) => (
-              <span key={i} className="text-sm text-text-gray bg-secondary-tint rounded-full px-3 py-1">
-                {v}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-2xl p-5 mb-4">
-          <p className="text-text font-medium mb-2">Growth arc</p>
-          <p className="text-text-gray text-sm leading-relaxed">{result.growth_arc}</p>
-        </div>
-
-        <div className="bg-card border border-border rounded-2xl p-5 mb-6">
-          <p className="text-text font-medium mb-2">What sets you apart</p>
-          <p className="text-text-gray text-sm leading-relaxed">{result.differentiator}</p>
-        </div>
-
-        {result.gaps.length > 0 && (
-          <>
-            <p className="text-text-gray text-xs font-medium uppercase tracking-widest mb-3">
-              2. How to improve, and why it matters
-            </p>
-            <div className="bg-secondary-tint border border-border rounded-2xl p-4 mb-6">
-              <ul className="text-text-gray text-sm space-y-2">
-                {result.gaps.map((g, i) => (
-                  <li key={i} className="leading-relaxed">• {g}</li>
-                ))}
-              </ul>
-            </div>
-          </>
-        )}
-
-        <p className="text-text-gray text-xs font-medium uppercase tracking-widest mb-3">3. How to actually do it</p>
-
-        <div className="space-y-3 mb-4">
-          <p className="text-text font-medium">Possible essay angles</p>
-          {result.essay_angles.map((a, i) => (
-            <motion.div
-              key={i}
-              initial={reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: EASE, delay: reduceMotion ? 0 : i * 0.08 }}
-              className="bg-card border border-border rounded-2xl p-4"
-            >
-              <p className="text-primary text-sm font-medium mb-1">{a.title}</p>
-              <p className="text-text-gray text-sm leading-relaxed mb-3">{a.framing}</p>
-              <button
-                onClick={() => addAngleToTimeline(i, a)}
-                disabled={addedAngles[i] || addingAngle === i}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-border text-text-gray hover:text-text transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {addedAngles[i] ? "Added to timeline ✓" : addingAngle === i ? "Adding…" : "Add to timeline"}
-              </button>
-            </motion.div>
-          ))}
-        </div>
-
-        {result.suggested_activities.length > 0 && (
-          <div className="space-y-3 mb-4">
-            <p className="text-text font-medium">Sounds like an activity worth tracking</p>
-            {result.suggested_activities.map((activity, i) =>
-              dismissedActivities[i] ? null : (
-                <div key={i} className="bg-card border border-border rounded-2xl p-4">
-                  <p className="text-text-gray text-sm leading-relaxed mb-3">{activity}</p>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => addSuggestedActivity(i, activity)}
-                      disabled={addedActivities[i] || addingActivity === i}
-                      className="text-xs px-2.5 py-1.5 rounded-lg border border-border text-text-gray hover:text-text transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      {addedActivities[i] ? "Added to activities ✓" : addingActivity === i ? "Adding…" : "Add to your activities?"}
-                    </button>
-                    {!addedActivities[i] && (
-                      <button
-                        onClick={() => setDismissedActivities((p) => ({ ...p, [i]: true }))}
-                        className="text-xs text-text-gray hover:text-text"
-                      >
-                        No thanks
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            )}
-          </div>
-        )}
-
-        <div className="flex items-center gap-4">
-          <button onClick={() => exportOnePager(result)} className="text-primary text-sm hover:text-primary-hover">
-            Export one-pager
-          </button>
-          <button onClick={() => setQuickEdit(true)} className="text-primary text-sm hover:text-primary-hover">
-            Edit an answer
-          </button>
-          <button
-            onClick={() => {
-              setEditing(true);
-              setStep(0);
-            }}
-            className="text-text-gray text-sm hover:text-text"
-          >
-            Start over
-          </button>
-        </div>
+        <CrossFeatureToast message="Added to your Timeline." show={showTimelineToast} onDone={() => setShowTimelineToast(false)} />
+        <NarrativeResult
+          result={result}
+          addedAngles={addedAngles}
+          addingAngle={addingAngle}
+          onAddAngle={addAngleToTimeline}
+          addedActivities={addedActivities}
+          dismissedActivities={dismissedActivities}
+          addingActivity={addingActivity}
+          onAddActivity={addSuggestedActivity}
+          onDismissActivity={(i) => setDismissedActivities((p) => ({ ...p, [i]: true }))}
+          onExport={() => exportOnePager(result)}
+          onEdit={() => setQuickEdit(true)}
+          onRestart={() => {
+            setEditing(true);
+            setStep(0);
+          }}
+        />
       </motion.div>
     );
   }
 
   return (
     <div>
-      <CrossFeatureToast
-        message="Added to your Timeline."
-        show={showTimelineToast}
-        onDone={() => setShowTimelineToast(false)}
-      />
       <p className="text-text-gray text-xs bg-secondary-tint border border-border rounded-xl px-4 py-2.5 mb-5">
         Kairos helps you brainstorm and critique, you write the essay.
       </p>
@@ -569,12 +430,26 @@ export default function NarrativeBuilderClient({
           <label htmlFor={current.key} className="block text-text font-medium mb-3">
             {current.label}
           </label>
+          <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Sentence starters">
+            {current.starters.map((starter) => (
+              <button
+                key={starter}
+                type="button"
+                onClick={() => addStarter(starter)}
+                disabled={currentValue.includes(starter)}
+                className="min-h-10 rounded-full border border-border bg-bg px-3.5 text-sm text-text transition-colors hover:border-primary hover:text-primary disabled:opacity-40"
+              >
+                {starter}…
+              </button>
+            ))}
+          </div>
           <textarea
+            ref={answerBox}
             id={current.key}
             value={currentValue}
             onChange={(e) => setAnswers((prev) => ({ ...prev, [current.key]: e.target.value }))}
             placeholder={current.placeholder}
-            rows={5}
+            rows={4}
             maxLength={3000}
             className="w-full rounded-xl bg-bg border border-border text-text text-sm px-3 py-2.5 focus:ring-1 focus:ring-primary outline-none resize-none"
           />

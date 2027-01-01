@@ -10,7 +10,7 @@ export interface RateLimitResult {
 // completely unprotected. Scoped to one warm serverless instance.
 const buckets = new Map<string, number[]>();
 
-function checkRateLimitMemory(key: string, limit: number, windowMs: number): RateLimitResult {
+export function checkRateLimitMemory(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   const hits = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
   if (hits.length >= limit) {

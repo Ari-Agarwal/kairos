@@ -42,12 +42,12 @@ export default function MatchesPrepClient({
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 65_000);
+    const timeout = setTimeout(() => controller.abort(), 25_000);
     try {
       const res = await fetch("/api/matches/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feedback: feedback.trim() || undefined, isRegenerate }),
+        body: JSON.stringify({ feedback: feedback.trim() || undefined }),
         signal: controller.signal,
       });
       if (!res.ok) {
@@ -55,9 +55,7 @@ export default function MatchesPrepClient({
         return { error: body.error ?? "We hit a snag generating your matches, try again, or check back in a few minutes if it keeps happening." };
       }
       const body = await res.json().catch(() => ({}));
-      if (Array.isArray(body.failedCategories) && body.failedCategories.length > 0) {
-        sessionStorage.setItem("kairos_matches_failed_categories", JSON.stringify(body.failedCategories));
-      }
+      if (body.feedbackApplied === false) sessionStorage.setItem("kairos_matches_feedback_missed", "1");
       router.push("/matches");
       return {};
     } catch (err) {
